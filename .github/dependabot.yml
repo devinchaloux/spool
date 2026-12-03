@@ -1,0 +1,24 @@
+# ── Dependabot (see docs/decisions.md, 2026-12-03) ───────────────────────────
+# One grouped pull request a month, lockfile only: Dependabot moves packages
+# within the ranges package.json already allows and never edits package.json
+# itself, since a dependency change is the maintainer's decision (CLAUDE.md).
+# Its PRs carry `auto-ok`, so the merge lane (merge-lane.yml) merges them once
+# CI is green.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+      day: monday
+      time: '06:00'
+      timezone: America/New_York
+    versioning-strategy: lockfile-only
+    open-pull-requests-limit: 2
+    labels: [dependencies, auto-ok]
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      everything:
+        patterns: ['*']

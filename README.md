@@ -191,6 +191,7 @@ takes about two minutes. Its job is to show what breaks, not to pass; see
 | `demo/` | The demo page (`npm run dev`); not part of the library. |
 | `stress/` | The stress test (`npm run stress`). |
 | `scripts/fetch-samples.mjs` | Downloads the sample files for the stress test. |
+| `scripts/merge-lane.mjs` | Merges a low-risk pull request labelled `auto-ok` once CI is green; its rules are in `scripts/lib/`. |
 
 ## Docs
 
