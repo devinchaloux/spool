@@ -72,6 +72,7 @@ of this file.
 - [The stress test gives each file its own jsdom window.](#2026-10-07-the-stress-test-gives-each-file-its-own-simulated-browser)
 - [React 18+ as a peer dependency, Vite, TypeScript 5.9, Vitest and ESLint.](#2026-10-07-the-tools-matching-the-maintainers-other-projects)
 - [ESLint 10.15 and typescript-eslint 8.74 or later, which take minimatch 11 themselves; no override.](#2026-11-24-the-lint-tools-take-minimatch-11-themselves)
+- [Dependabot opens one lockfile-only bump a month, and a merge lane merges low-risk labelled PRs once CI is green.](#2026-12-03-monthly-lockfile-bumps-and-a-merge-lane)
 
 ---
 
@@ -1008,6 +1009,28 @@ choose for themselves, and hide the next time they change it.
 **Why.** It ends the 2026-11-07 workaround for minimatch 10's
 denial-of-service advisory. Lint covers the same 51 files with no findings;
 the tests and the build pass.
+
+### 2026-12-03: monthly lockfile bumps and a merge lane
+
+**Choice.** Dependabot (`.github/dependabot.yml`) opens one grouped pull
+request a month that changes only `package-lock.json`, within the ranges
+`package.json` already allows, labelled `auto-ok`. The merge lane
+(`.github/workflows/merge-lane.yml`) merges a PR with that label once CI is
+green, but only if every file it changes is on the allowlist in
+`scripts/lib/merge-lane.mjs`: docs other than this file and
+`interface-text.md`, tests, and the lockfile alone. The library, the demo,
+the build, `package.json`, `.github/`, `CLAUDE.md` and any `.mei` file never
+qualify. The workflow reads the rules from `main`, so a PR can't widen the
+lane it merges through. It is the same lane the maintainer's other projects
+use.
+
+**Rejected.** *GitHub's own auto-merge:* it needs a branch rule that
+requires CI, a repository setting, and it can't look at which files a PR
+changes. *Dependabot editing `package.json`:* a new version range is a
+dependency decision.
+
+**Why.** Security and patch releases arrive without anyone tending them, and
+nothing that ships in the package merges unread.
 
 ### 2026-11-07: looping has no gap at the seam
 

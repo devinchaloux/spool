@@ -1,0 +1,59 @@
+name: Merge lane
+
+# ── What it does (see docs/decisions.md, 2026-12-03) ─────────────────────────
+# Merges a pull request labelled `auto-ok` once CI is green, but only when
+# every file it changes is low-risk: docs that hold no ruling, tests, or a
+# lockfile-only dependency bump. Never the library, the demo, or anything the
+# package is built from. The rules are in scripts/lib/merge-lane.mjs; anything
+# else waits for the maintainer, label or not.
+#
+# Two triggers, because either can come last: CI finishing on a labelled PR,
+# or the label landing on a PR whose CI already passed. A run that finds
+# something unfinished exits cleanly and the other trigger tries again.
+#
+# This file is outside the lane itself (.github/ is on the never list), so a
+# change to it always waits for a person's merge.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  pull_request:
+    types: [labeled]
+
+# Written out because Dependabot's runs get a read-only token unless the
+# workflow asks for more, and the lane must be able to merge its bumps.
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+concurrency:
+  group: merge-lane-${{ github.event.pull_request.number || github.event.workflow_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  lane:
+    name: Merge lane
+    # Only a green CI run or the auto-ok label itself is worth a look.
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'pull_request' && github.event.label.name == 'auto-ok')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The default branch's copy of the rules, never the PR's own:
+          # a PR can't widen the lane it is trying to merge through.
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Merge if the lane allows it
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: node scripts/merge-lane.mjs
